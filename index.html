@@ -3,9 +3,9 @@
 <title>Nushsmile: dadlı yerə gedən yol</title>
 <meta name="description" content="Şirvanda harada yeyək? Yer olan məkanı tapın, sevilən yeməkləri görün, masanızı əvvəlcədən tutun.">
 <meta name="robots" content="noindex">
-<link rel="icon" type="image/svg+xml" href="fayllar/ikon.svg"><link rel="apple-touch-icon" href="fayllar/ikon-180.png"><link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="ikon.svg"><link rel="apple-touch-icon" href="ikon-180.png"><link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Nushsmile">
-<meta property="og:title" content="Nushsmile: dadlı yerə gedən yol"><meta property="og:description" content="Şirvanda harada yeyək? Yer olan məkanı tapın, sevilən yeməkləri görün, masanızı əvvəlcədən tutun."><meta property="og:type" content="website"><meta property="og:url" content="https://nushsmile.com/"><meta property="og:image" content="https://nushsmile.com/fayllar/paylasim.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Nushsmile: dadlı yerə gedən yol"><meta property="og:description" content="Şirvanda harada yeyək? Yer olan məkanı tapın, sevilən yeməkləri görün, masanızı əvvəlcədən tutun."><meta property="og:type" content="website"><meta property="og:url" content="https://nushsmile.com/"><meta property="og:image" content="https://nushsmile.com/paylasim.png"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#1d2f29">
 <style>
 :root{color-scheme:dark;--bg:#16191b;--ink:#edf0f0;--soft:#a3acb0;--fill:#23282b;--hero:#1d2f29;--act:#25806a;--link:#7fd0ba}
@@ -16,7 +16,7 @@ button,input,select{font:inherit;color:inherit;min-height:44px;border:0;border-r
 :focus-visible{outline:3px solid #7dbbaa;outline-offset:2px}html:not(.kb) :focus-visible{outline:none}
 .in{max-width:1080px;margin:auto;padding-inline:max(18px,4vw)}.soft{color:var(--soft);font-size:14px}.go{background:var(--act);color:#fff;font-weight:600}[hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.tst{background:#f2a93b;color:#16191b;font-size:14px;line-height:1.35;font-weight:600;text-align:center;padding:7px 14px}#op1 .tst{background:none;color:var(--soft);font-weight:400;padding:0}.src{font-size:13px;color:var(--soft)}.src a{color:inherit}</style></head><body><p class="tst">Sınaq versiyası: məkanlar nümunədir</p>
+.live .tst,.live .smp{display:none!important}.tst{background:#f2a93b;color:#16191b;font-size:14px;line-height:1.35;font-weight:600;text-align:center;padding:7px 14px}#op1 .tst{background:none;color:var(--soft);font-weight:400;padding:0}.src{font-size:13px;color:var(--soft)}.src a{color:inherit}</style></head><body><p class="tst">Sınaq versiyası: məkanlar nümunədir</p>
 
 <style>
 .hero{background:var(--hero)}
@@ -62,7 +62,7 @@ main{padding-block:36px 56px;display:grid;gap:48px}.sec{display:grid;gap:18px}.h
 </style>
 <main class="in">
 <section class="wx" aria-label="Havaya görə tövsiyə"><div class="lf"><div class="now"><span id="wi"></span><div><p class="soft" id="wd"></p><h2 id="wt"></h2><p id="wp"></p></div></div><div><p class="soft" style="margin-bottom:8px">Bizim tövsiyəmiz</p><div class="dish" id="ds" role="group" aria-label="Tövsiyə olunan yeməklər"></div></div><button id="wb" aria-expanded="false" aria-controls="ws">Başqa havada nə yeyək?</button></div><div class="w2" id="wv"></div><div class="sel" id="ws" hidden role="group" aria-label="Havanı seçin"></div></section>
-<section class="sec"><div class="hd"><h2 id="lt"></h2><p class="soft">Nümunə məkanlar və qiymətlər</p></div><div class="list" id="ls" aria-live="polite"></div><div><button id="more"></button></div></section>
+<section class="sec"><div class="hd"><h2 id="lt"></h2><p class="soft smp">Nümunə məkanlar və qiymətlər</p></div><div class="list" id="ls" aria-live="polite"></div><div><button id="more"></button></div></section>
 <style>
 .off{background:var(--hero);border-radius:22px;padding:26px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;justify-content:space-between}.off div{display:grid;gap:4px;flex:1 1 260px}
 footer{padding-block:26px;background:var(--fill)}footer .in{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center;justify-content:space-between}footer button{background:none;padding:0;color:var(--link);font-weight:600}
@@ -229,9 +229,10 @@ const end=()=>{if(done)return;done=true;sp.classList.add('bye');setTimeout(()=>{
 sp.classList.remove('bye');seek(0);sp.showModal();sp.onclick=end;sp.onclose=()=>{done=true};
 requestAnimationFrame(function f(n){if(done)return;t0??=n;const t=(n-t0)/1000*RATE;seek(Math.min(t,END));if(t<END+1)requestAnimationFrame(f);else end()})}})();
 </script>
+<script src="ayar.js"></script>
 <script>{
 const $=i=>document.getElementById(i);
-const ST={yes:['Yer var','#2f9e74'],few:['Az qalıb','#dc9a35'],full:['Doludur','#d3625c']};
+const ST={yes:['Yer var','#2f9e74'],few:['Az qalıb','#dc9a35'],none:['Sıxlıq məlum deyil','#7c868b'],full:['Doludur','#d3625c']};
 const V=[
 {n:'Nümunə restoran',s:'yes',p:12,b:8.6,k:'piti',d:['Piti','Düşbərə','Qutab']},
 {n:'Nümunə çayxana',s:'few',p:18,b:8.1,k:'cay',d:['Çay','Qutab'],o:1},
@@ -316,8 +317,8 @@ let L=here().filter(v=>!q||lo(v.n+' '+dl(v).join(' ')).includes(q));L.sort((a,b)
 const n=L.length;if(!f&&!S.all)L=L.slice(0,3);
 $('lt').textContent=q?'Axtarış nəticəsi':RG[S.r][0]+(S.all?' bütün məkanlar':' önə çıxanlar');
 $('ls').className='list'+(!f&&!S.all?' row':'');$('ls').scrollLeft=0;
-$('ls').innerHTML=L.map(v=>`<button class="card" data-v="${V.indexOf(v)}"><span class="pic">${pic(v)}</span><span><h3>${v.n}</h3>${st(v)}<br><span class="soft">bal ${String(v.b).replace('.',',')} · ${v.p} ₼ adambaşı</span></span></button>`).join('')||'<p>Bu rayonda belə nəticə tapılmadı.</p>';
-const g=V.find(v=>v.r==S.r&&v.k=='cay');$('of').hidden=!g;if(g){$('op').textContent=g.n+', istənilən sifarişlə.';$('ob').dataset.v=V.indexOf(g)}$('fo').textContent=RG[S.r][0]+' restoranınız var?';
+$('ls').innerHTML=L.map(v=>`<button class="card" data-v="${V.indexOf(v)}"><span class="pic">${pic(v)}</span><span><h3>${v.n}</h3>${st(v)}<br><span class="soft">${[v.b?'bal '+String(v.b).replace('.',',')+' / 10':'Yeni',v.p&&v.p+' ₼ adambaşı'].filter(Boolean).join(' · ')}</span></span></button>`).join('')||'<p>Bu rayonda belə nəticə tapılmadı.</p>';
+const g=V.find(v=>v.r==S.r&&(v.id?v.g:v.k=='cay'));$('of').hidden=!g;if(g){$('op').textContent=g.n+', istənilən sifarişlə.';$('ob').dataset.v=V.indexOf(g)}$('fo').textContent=RG[S.r][0]+' restoranınız var?';
 $('more').hidden=!f&&n<=3;$('more').textContent=f?'Axtarışı təmizlə':S.all?'Daha az göstər':'Hamısını göstər'}
 function kind(t,rain,wind){return rain?'rain':wind>=40?'wind':t<13?'cold':t<26?'mild':'hot'}
 function weather(){const k=WX[S.wx]?S.wx:W.k,w={...WX[k],...(S.m=='i'?DX[k]:{})};w.d=[...new Set([S.m=='i'?'':RG[S.r][1],...w.d])].filter(d=>here().some(v=>dl(v).includes(d))).slice(0,4);$('wi').innerHTML=`<svg viewBox="0 0 84 84" aria-hidden="true">${w.i}</svg>`;$('wd').textContent=S.wx&&S.wx!=W.k?w.n+' hava üçün':W.d;$('wt').textContent=w.t;$('wp').textContent=w.p;
@@ -359,17 +360,17 @@ ${v.k=='cay'?'<section class="gift"><h3>14:00–17:00 arası çay hədiyyə</h3>
 <aside class="side"><div><b>${{yes:'İndi yer var',few:'Az yer qalıb',full:'Hazırda doludur'}[v.s]}</b><p class="soft">${{yes:'Masanı indi tutun',few:'Tez rezerv edin',full:'Sonrakı saatı seçin'}[v.s]}</p></div><p class="soft opt">Rezerv pulsuzdur. Masa 15 dəqiqə saxlanılır.</p><button class="go" data-a="book">Masa rezerv et</button></aside></div>`;
 }
 let homeY=0;
-function route(){const m=/^#venue-(\d+)$/.exec(location.hash),i=m&&V[+m[1]]?+m[1]:null,was=PV;if(i!=null){if(was==null)homeY=scrollY;if($('dg').open)$('dg').close();if($('op1').open)$('op1').close();page(i);document.body.classList.add('pv');$('pg').hidden=false;if(was!==i){scrollTo(0,0);$('vn').focus({preventScroll:true});$('vn').style.outline=0}}else{PV=null;$('pg').hidden=true;$('pg').innerHTML='';document.body.classList.remove('pv');if(was!=null)scrollTo(0,homeY)}}
+function route(){const m=/^#venue-(\d+)$/.exec(location.hash),i=m&&V[+m[1]]&&!V[+m[1]].id?+m[1]:null,was=PV;if(i!=null){if(was==null)homeY=scrollY;if($('dg').open)$('dg').close();if($('op1').open)$('op1').close();page(i);document.body.classList.add('pv');$('pg').hidden=false;if(was!==i){scrollTo(0,0);$('vn').focus({preventScroll:true});$('vn').style.outline=0}}else{PV=null;$('pg').hidden=true;$('pg').innerHTML='';document.body.classList.remove('pv');if(was!=null)scrollTo(0,homeY)}}
 addEventListener('hashchange',route);
-function venue(i){location.hash='venue-'+i}
+function venue(i){if(V[i].id)location.href='mekan.html?id='+V[i].id;else location.hash='venue-'+i}
 function book(){if(PV!=null)S.at=PV;const v=V[S.at],T=[];let m=Math.max(H*60+now.getMinutes()+30,600);m=Math.ceil(m/30)*30;const tom=m>1290;if(tom)m=720;if(v.s=='full'&&!tom)m=Math.min(m+90,1320);for(;m<=1320&&T.length<12;m+=30)T.push(String(m/60|0).padStart(2,'0')+':'+(m%60?'30':'00'));S.tom=tom;
 dlg(top(v.n)+`<p>${tom?'Sabah üçün':'Bu gün üçün'}</p><div class="two"><label for="bt">Saat<select id="bt">${T.map(t=>`<option ${t==S.f.bt?'selected':''}>${t}</option>`).join('')}</select></label><label for="bg">Nəfər<select id="bg">${[1,2,3,4,5,6,7,8].map(g=>`<option ${g==(S.f.bg||2)?'selected':''}>${g}</option>`).join('')}</select></label></div><button class="go" data-a="ok">Təsdiqlə</button>`)}
 function ok(){let c;do c=String(1000+Math.floor(Math.random()*9000));while(R.some(r=>r.c==c));const d=new Date(now);if(S.tom)d.setDate(d.getDate()+1);const r={v:S.at,t:$('bt').value,g:+$('bg').value,c,d:String(d.getDate()).padStart(2,'0')+'.'+String(d.getMonth()+1).padStart(2,'0')};R.push(r);save();S.f={};
 dlg(top('Masa sizindir')+`<p class="code">${c}</p><p>${V[r.v].n} (${V[r.v].r}), ${r.d}, saat ${r.t}, ${r.g} nəfər. Gələndə bu kodu deyin.</p><p class="soft">Sınaq rezervidir, restorana göndərilmir.</p><button data-a="x">Bağla</button>`)}
-function mine(){S.at=null;dlg(top('Rezervlərim')+(R.map((r,i)=>`<div class="r"><div><h3>${V[r.v].n}</h3><p class="soft">${V[r.v].r}, ${E(r.d)}, ${r.t}, ${+r.g} nəfər, kod ${r.c}</p></div><button data-c="${i}">Ləğv et</button></div>`).join('')||'<p>Hələ rezerviniz yoxdur.</p>'))}
+function mine(){if(LIVE){location.href='hesab.html';return}S.at=null;dlg(top('Rezervlərim')+(R.map((r,i)=>`<div class="r"><div><h3>${V[r.v].n}</h3><p class="soft">${V[r.v].r}, ${E(r.d)}, ${r.t}, ${+r.g} nəfər, kod ${r.c}</p></div><button data-c="${i}">Ləğv et</button></div>`).join('')||'<p>Hələ rezerviniz yoxdur.</p>'))}
 const A={back:()=>{location.hash='home'},open:()=>{S.sn=false;$('op1').showModal();$('op1').scrollTop=0;splash()},replay:()=>splash(),x:()=>$('dg').close(),book,ok,mine,top:()=>scrollTo({top:0}),
 map:()=>{location.href='xerite.html'},
-own:()=>dlg(top('Platformaya qoşulun')+'<p>Məkanınıza gəlib menyunu, masa sayını və xəritədəki yeri birlikdə qeyd edirik. Sınaq dövrü pulsuzdur.</p><p class="soft">Əlaqə məlumatı tezliklə burada olacaq.</p><button data-a="x">Bağla</button>')};
+own:()=>{location.href='restoran.html'}};
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
 if(d.m){const o=$('op1').open;S={...S,m:d.m,sn:true,dish:'',q:'',all:false};$('q').value='';if(o){$('op1').close();scrollTo(0,0)}mode();draw();weather()}else if(d.v!=null)venue(+d.v);else if(d.w){S.wx=d.w;S.dish='';weather();document.querySelector(`[data-w="${d.w}"]`).focus()}else if(d.d){S.dish=S.dish==d.d?'':d.d;weather();document.querySelector(`[data-d="${d.d}"]`).focus()}else if(d.c!=null){R.splice(+d.c,1);save();mine()}else if(b.id=='wb'){const o=$('ws').hidden;$('ws').hidden=!o;b.setAttribute('aria-expanded',o)}else if(b.id=='more'){if(S.q){S.q='';$('q').value=''}else S.all=!S.all;draw()}else if(d.a)A[d.a]();snap()});
 // Çərçivə yalnız klaviatura ilə gəzəndə görünür
@@ -377,6 +378,14 @@ addEventListener('keydown',e=>{if(e.key=='Tab'||e.key.startsWith('Arrow'))docume
 $('q').addEventListener('input',e=>{S.q=e.target.value;draw();snap()});
 $('dg').addEventListener('change',e=>{S.f[e.target.id]=e.target.value;snap()});$('dg').addEventListener('close',()=>{S.at=null;S.f={};snap()});
 $('rg').addEventListener('change',e=>{S={...S,r:e.target.value,wx:'',dish:'',q:'',all:false};$('q').value='';try{localStorage.setItem('rayon',S.r)}catch(x){}setW();draw();weather();snap()});
+// Canlı məkanlar: Supabase qoşulub və təsdiqlənmiş məkan varsa, nümunələri əvəz edir
+let LIVE=false;
+async function live(){const C=window.AYAR;if(!C?.url||!C.key)return;const g=u=>fetch(C.url+'/rest/v1/'+u,{headers:{apikey:C.key}}).then(r=>r.ok?r.json():Promise.reject()),cl=s=>s.replace(/[<>&]/g,'').replace(/["']/g,'’');
+const[L,M]=await Promise.all([g('venues?select=*&status=eq.approved&order=name'),g('menu_items?select=venue_id,name,section&available=is.true')]);if(!L.length)return;LIVE=true;V.length=0;R=[];
+for(const v of L){const m=M.filter(x=>x.venue_id==v.id),dr=m.filter(x=>x.section=='İçkilər').map(x=>cl(x.name)),b=v.score??v.check_score;
+V.push({id:v.id,r:v.region,n:cl(v.name),k:v.kind,s:v.crowd&&Date.now()-new Date(v.crowd_at)<108e5?v.crowd:'none',p:v.avg_price&&String(+v.avg_price).replace('.',','),b:b&&+b,d:m.filter(x=>x.section!='İçkilər').map(x=>cl(x.name)),i:dr.length||v.drinks_only||v.kind=='cay'?dr:undefined,o:v.terrace?1:0,u:v.drinks_only?1:0,g:v.tea_gift})}
+document.body.classList.add('live');route();draw();weather()}
 function start(d){try{S.r=localStorage.getItem('rayon')||S.r}catch(e){}if(d&&typeof d.q=='string')S={...S,...d};if(!RG[S.r])S.r='Şirvan';$('rg').innerHTML=Object.keys(RG).map(k=>`<option ${k==S.r?'selected':''}>${k}</option>`).join('');$('q').value=S.q;setW();mode();draw();weather();$('op1').addEventListener('close',()=>{S.sn=true;snap()});if(location.hash=='#siyahi'){S.sn=true;history.replaceState(null,'',location.pathname)}if(!S.sn&&!/^#venue-/.test(location.hash)){$('op1').showModal();splash()}if(S.wx){$('ws').hidden=false;$('wb').setAttribute('aria-expanded',true)}route();if(V[S.at])book()}
 const h=window.claude?.hot;h?.ready?h.ready(start):start(h?.data);
+live().catch(()=>{});
 }</script></body></html>
