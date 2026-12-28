@@ -23,10 +23,11 @@ if(tap)msg=r.weak?'Yeriniz dəqiq tapılmadı. Pəncərəyə yaxın yerdə yenid
 catch(e){if(tap)msg=e?.code==1?'Yer icazəsi bağlıdır. Brauzerin ayarlarında bu sayt üçün açın.':e?.code?'Yeriniz tapılmadı. Telefonda yer xidmətini açın.':'Alınmadı. Yenidən yoxlayın'}
 asking=false;if(tap)draw()}
 // İcazə əvvəl verilibsə, səhifə açıq olanda özü yoxlayır
-async function auto(){if(document.hidden||!S.trip||Date.now()-last<45000)return;const p=await navigator.permissions?.query({name:'geolocation'}).catch(()=>null);if(p?.state=='granted')check(false)}
-async function refresh(){if(!C.url||!has())return;try{S=await rpc('my_visits')}catch(e){return}draw();clearInterval(tm);tm=setInterval(()=>{auto();if(!S.trip&&S.rate.length&&!msg)draw()},60000);auto()}
+async function auto(){if(window.TETBIQ||document.hidden||!S.trip||Date.now()-last<45000)return;const p=await navigator.permissions?.query({name:'geolocation'}).catch(()=>null);if(p?.state=='granted')check(false)}
+async function refresh(){if(!C.url||!has())return;try{S=await rpc('my_visits')}catch(e){return}draw();if(window.TETBIQ){TETBIQ.sync(S.rate);await TETBIQ.trip(S.trip)}clearInterval(tm);tm=setInterval(()=>{auto();if(!S.trip&&S.rate.length&&!msg)draw()},60000);auto()}
 // Xəritə açılanda sorğu yarımçıq qalmasın deyə keepalive ilə göndərilir
 async function start(v){if(!has())return false;const s=(await(await client()).auth.getSession()).data.session;if(!s)return false;const r=await fetch(C.url+'/rest/v1/rpc/start_trip',{method:'POST',keepalive:true,headers:{apikey:C.key,authorization:'Bearer '+s.access_token,'content-type':'application/json'},body:JSON.stringify({v})}).catch(()=>null);if(r?.ok){msg='';refresh()}return true}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-window.YOL={start,refresh};refresh();
+const NUS='Çatdınız, nuş olsun! Sonra burada necə olduğunu yaza bilərsiniz.';
+window.YOL={start,refresh,client,say:m=>{msg=m;draw()},arrived:()=>{msg=NUS;S.trip=null;draw();refresh();dispatchEvent(new Event('ns-gelis'))}};refresh();
 })();
