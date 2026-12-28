@@ -23,3 +23,6 @@ dialog{border:0;border-radius:20px;background:var(--bg);color:inherit;padding:22
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:9;background:#edf0f0;color:#16191b;font-weight:600;border-radius:14px;padding:12px 20px;max-width:calc(100vw - 32px);width:max-content}
 .cov{height:220px;display:grid;place-items:center;overflow:hidden}.cov svg{height:220px}
 @media(max-width:560px){h1{font-size:25px}main{padding-top:22px;gap:28px}.cov,.cov svg{height:180px}}
+
+.pwf{position:relative;display:block}.pwf input{width:100%;padding-right:92px}.pwf button{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:40px;padding:0 12px;background:none;font-size:15px}
+.or{display:flex;align-items:center;gap:12px;color:var(--soft);font-size:15px}.or::before,.or::after{content:'';flex:1;height:1px;background:#ffffff1f}
