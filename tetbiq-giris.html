@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="az"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Tətbiqə qayıdın | Nushsmile</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-content:center;justify-items:center;gap:20px;background:#1d2f29;color:#fff;font:18px/1.5 system-ui,"Segoe UI",sans-serif;text-align:center;padding:24px;box-sizing:border-box}p{margin:0}a{background:#25806a;color:#fff;font-weight:600;text-decoration:none;border-radius:14px;padding:15px 32px}a:focus-visible{outline:3px solid #7fd0ba;outline-offset:3px}</style></head>
+<body><p id="t">Google təsdiqlədi.<br>Girişi tətbiqdə tamamlayın.</p><a id="q" href="./">Tətbiqə qayıt</a>
+<script>
+// Yalnız gözlənilən cavab ötürülür, ünvan sabitdir
+const p=new URLSearchParams(location.search),c=p.get('code'),q=document.getElementById('q');history.replaceState(null,'',location.pathname);
+if(c&&/^[\w-]{8,200}$/.test(c)){const u='com.nushsmile.app://giris?code='+c;q.href=u;location.href=u}
+else if(p.get('error')){document.getElementById('t').textContent='Google ilə giriş alınmadı. Tətbiqə qayıdıb yenidən yoxlayın.';q.href='com.nushsmile.app://giris?error=1'}
+else q.textContent='Ana səhifə';
+</script></body></html>

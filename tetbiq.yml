@@ -1,0 +1,101 @@
+name: Android tətbiqi
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: tetbiq
+  cancel-in-progress: true
+# Telefon hissəsi (plagin, icazə, ikon) dəyişəndə artırılır: onda istifadəçiyə yeni APK təklif olunur.
+# Yalnız sayt faylları dəyişəndə toxunulmur, tətbiq özü yenilənir
+env:
+  NATIV: 1
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with: { path: sayt }
+      - uses: actions/setup-node@v7
+        with: { node-version: 24 }
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: 21 }
+      # Sınaq açarı saxlanılır ki, yeni versiya köhnənin üstünə yazılsın
+      - uses: actions/cache@v6
+        with: { path: ~/.android/debug.keystore, key: nushsmile-sinaq-acari }
+      - name: Layihəni hazırla
+        env:
+          NOMRE: ${{ github.run_number }}
+        run: |
+          mkdir tetbiq && cd tetbiq
+          echo '{"name":"nushsmile","version":"1.0.0","private":true}' > package.json
+          npm i --no-audit --no-fund @capacitor/core@9.2.1 @capacitor/cli@9.2.1 @capacitor/android@9.2.1 @capacitor/app@9.0.3 @capacitor/browser@9.0.3 @capacitor/geolocation@9.0.1 @capacitor/local-notifications@9.0.1 @capacitor-community/background-geolocation@2.0.1 @capgo/capacitor-updater@9.1.9
+          cat > capacitor.config.json <<'J'
+          {"appId":"com.nushsmile.app","appName":"Nushsmile","webDir":"www","backgroundColor":"#1d2f29",
+           "android":{"useLegacyBridge":true},
+           "plugins":{"CapacitorUpdater":{"autoUpdate":false,"statsUrl":"","channelUrl":"","updateUrl":""},"SystemBars":{"style":"DARK"},"LocalNotifications":{"smallIcon":"ic_stat_nush","iconColor":"#25806a"}}}
+          J
+          # Saytın faylları tətbiqin içinə köçürülür
+          mkdir www && cp ../sayt/*.html ../sayt/*.js ../sayt/*.css ../sayt/*.png ../sayt/*.svg www/
+          rm -f www/404.html www/index_1.html
+          cp node_modules/@capacitor/core/dist/capacitor.js www/
+          sed -i 's/,viewport-fit=cover//' www/*.html
+          sed -i '0,/<\/head>/s|</head>|<script src="capacitor.js"></script><script src="ayar.js"></script><script src="tetbiq.js"></script></head>|' www/*.html
+          grep -L 'tetbiq.js' www/*.html | (! grep .)
+          (cd www && zip -qr "$GITHUB_WORKSPACE/www.zip" .)
+          echo "{\"build\":$NOMRE,\"nativ\":$NATIV,\"sha\":\"$(sha256sum "$GITHUB_WORKSPACE/www.zip" | cut -d' ' -f1)\"}" > "$GITHUB_WORKSPACE/versiya.json"
+          npx cap add android
+          cd android/app/src/main
+          python3 - <<'P'
+          import re,pathlib
+          m=pathlib.Path('AndroidManifest.xml');s=m.read_text()
+          s=s.replace('android:allowBackup="true"','android:allowBackup="false"')
+          s=s.replace('</intent-filter>','''</intent-filter>
+                      <intent-filter>
+                          <action android:name="android.intent.action.VIEW" />
+                          <category android:name="android.intent.category.DEFAULT" />
+                          <category android:name="android.intent.category.BROWSABLE" />
+                          <data android:scheme="com.nushsmile.app" android:host="giris" />
+                      </intent-filter>''',1)
+          s=s.replace('<manifest ','<manifest xmlns:tools="http://schemas.android.com/tools" ',1)
+          s=s.replace('</manifest>','''    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
+          </manifest>''')
+          m.write_text(s)
+          r=pathlib.Path('res')
+          for f in list(r.glob('drawable*/splash.png'))+list(r.glob('mipmap-*/ic_launcher_foreground.png')): f.unlink()
+          V='<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="%sdp" android:height="%sdp" android:viewportWidth="%s" android:viewportHeight="%s">%s</vector>'
+          pin='M116 122C107 108 99 100 99 88A17 17 0 1 1 133 88C133 100 125 108 116 122ZM122.5 88A6.5 6.5 0 1 0 109.500 88A6.5 6.5 0 1 0 122.5 88Z'
+          logo='<group android:translateX="83" android:translateY="70"><path android:fillColor="#ffffff" android:pathData="M0 100V0H22L70 66V0H92V100H70L22 34V100Z"/><path android:strokeColor="#ffffff" android:strokeWidth="19" android:pathData="M4 126C28 166 86 166 108 134"/><path android:fillColor="#ffc55c" android:fillType="evenOdd" android:pathData="'+pin+'"/></group>'
+          (r/'drawable-v24/ic_launcher_foreground.xml').unlink(missing_ok=True)
+          (r/'drawable/nush_loqo.xml').write_text(V%(108,108,300,300,logo))
+          (r/'drawable/ic_stat_nush.xml').write_text(V%(24,24,56,56,'<group android:translateX="-88" android:translateY="-68"><path android:fillColor="#ffffff" android:fillType="evenOdd" android:pathData="'+pin+'"/></group>'))
+          (r/'drawable/splash.xml').write_text('<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1d2f29"/></shape>')
+          (r/'values/ic_launcher_background.xml').write_text('<resources><color name="ic_launcher_background">#25806A</color></resources>')
+          for f in r.glob('mipmap-anydpi-v26/*.xml'): f.write_text(f.read_text().replace('@mipmap/ic_launcher_foreground','@drawable/nush_loqo'))
+          st=r/'values/styles.xml';t=st.read_text()
+          t=t.replace('<item name="android:background">@drawable/splash</item>','<item name="windowSplashScreenBackground">#1d2f29</item><item name="windowSplashScreenAnimatedIcon">@drawable/nush_loqo</item><item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>')
+          t=t.replace('<item name="android:background">@null</item>','<item name="android:background">@null</item><item name="android:windowBackground">@drawable/splash</item>')
+          st.write_text(t)
+          x=r/'values/strings.xml';x.write_text(x.read_text().replace('</resources>','<string name="capacitor_background_geolocation_notification_channel_name">Yolda olanda</string><string name="capacitor_background_geolocation_notification_icon">drawable/ic_stat_nush</string><string name="capacitor_background_geolocation_notification_color">#25806a</string></resources>'))
+          import os
+          g=pathlib.Path('../../build.gradle');g.write_text(g.read_text().replace('versionCode 1','versionCode '+os.environ['NOMRE']).replace('versionName "1.0"','versionName "1.'+os.environ['NATIV']+'.'+os.environ['NOMRE']+'"'))
+          P
+      - name: APK yığ
+        run: |
+          cd tetbiq/android
+          mkdir -p ~/.android
+          test -f ~/.android/debug.keystore || keytool -genkeypair -keystore ~/.android/debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Nushsmile Sinaq"
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon -q
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/nushsmile.apk"
+      - name: Yükləmə linkini yenilə
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release view sinaq >/dev/null 2>&1 || gh release create sinaq --prerelease --title "Nushsmile sınaq tətbiqi" --notes "Android telefonda açın və nushsmile.apk faylını quraşdırın."
+          gh release upload sinaq nushsmile.apk www.zip --clobber
+          gh release upload sinaq versiya.json --clobber
