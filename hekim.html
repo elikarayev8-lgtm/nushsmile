@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Həkim kabineti — Digipex</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="kabinet.css">
+<link rel="stylesheet" href="maskot.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<script src="supa-config.js"></script>
+<script src="supa.js"></script>
+<script src="maskot.js"></script>
+<style>
+/* baxış */
+.axv{position:fixed;inset:0;z-index:900;background:#05080D;display:flex;flex-direction:column;color:#E8EDF5}
+.axv-top{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid #1C2638;flex-wrap:wrap}
+.axv-top .t b{display:block;font-size:15px}.axv-top .t span{color:#93A1B8;font-size:12.5px}
+.axv-tools{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.axv-tools button,.axv-nav{height:40px;min-width:40px;padding:0 12px;border-radius:10px;border:1px solid #2A3650;background:#121A28;color:#E8EDF5;font:600 13px Inter;cursor:pointer}
+.axv-tools button.on{border-color:#2DD4EC;background:#13283A}.axv-tools button:disabled{opacity:.4;cursor:default}
+.axv-zoom{min-width:58px;text-align:center;font-size:13px;color:#C7D2E3}
+.axv-body{flex:1;display:flex;min-height:0}
+.axv-stage{flex:1;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;touch-action:none;cursor:grab}
+.axv-stage img{max-width:92%;max-height:92%;user-select:none;-webkit-user-drag:none;transition:transform .08s}
+.axv-nav{position:absolute;top:50%;transform:translateY(-50%);width:46px;height:46px;border-radius:50%;font-size:20px;background:rgba(18,26,40,.85)}
+.axv-nav.l{left:14px}.axv-nav.r{right:14px}
+.axv-note{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(10,15,24,.9);border:1px solid #232E45;border-radius:999px;padding:6px 14px;font-size:12px;color:#f5b94a;max-width:90%}
+.axv-note:empty{display:none}
+.axv-side{width:250px;border-left:1px solid #1C2638;background:#0B111C;padding:16px;box-sizing:border-box;overflow-y:auto}
+.axv-side h4{margin:0 0 10px;font-size:11px;letter-spacing:.8px;color:#6B7A93}
+.axv-side label{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:8px;font-size:13px;color:#C7D2E3;margin-bottom:10px}
+.axv-side input[type=range]{accent-color:#2DD4EC;width:100%}
+.axv-thumbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+.axv-thumbs button{aspect-ratio:4/3;background:#000;border:2px solid #232E45;border-radius:8px;padding:0;overflow:hidden;cursor:pointer;color:#93A1B8}
+.axv-thumbs button.on{border-color:#2DD4EC}.axv-thumbs img{width:100%;height:100%;object-fit:cover}
+
+@media (max-width:800px){.axv-side{display:none}.axv-nav{display:none}.axv-tools button{padding:0 10px}}
+</style>
+</head>
+<body class="kab">
+<div class="kshell side-right">
+<main class="kmain">
+  <div class="ktop">
+    <div><div class="hi">Xoş gəlmisiniz,</div><h1 id="dName">Həkim kabineti</h1><p class="sub" id="dSub" style="margin:2px 0 0">Yüklənir…</p></div>
+    <div class="acts"><button class="btn sm hidden" id="notifBtn" type="button"></button><a class="btn sm hidden" id="adminLink" href="admin.html">⚙ Admin</a><button class="btn sm dark" id="logout">Çıxış</button></div>
+  </div>
+  <div class="msg" id="gate" style="margin-bottom:18px"></div>
+  <div class="kpanel" id="prof"></div>
+  <div id="app" class="hidden">
+    <div class="stats" id="stats"></div>
+
+    <section data-p="gelenler">
+      <div class="kpanel flush">
+        <div style="padding:22px 24px 6px">
+          <div class="kpanel-h"><h2>Gələn görüntülər</h2><span class="kwarn">Fayllar 3 gün sonra avtomatik silinir — lazım olanı ⬇ Yükləyin</span></div>
+          <div class="search"><input id="q" placeholder="Pasiyent və ya mərkəz üzrə axtar…">
+            <div class="flt"><button data-f="all" class="on">Hamısı</button><button data-f="new">Yeni</button><button data-f="shared">Paylaşılanlar</button></div></div>
+          <div class="msg" id="lMsg"></div>
+        </div>
+        <table><thead><tr><th>Tarix</th><th>Pasiyent</th><th>Müayinə</th><th>Mərkəz</th><th>Qeyd</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+      </div>
+    </section>
+
+    <section data-p="arxiv" class="hidden">
+      <div id="axConnect" class="hidden">
+        <div class="ax-connect">
+          <div class="ax-cbox">
+            <h3>Proqramdakı pasiyentlərinizə burada baxın</h3>
+            <p>Digipex proqramında buluda yedəklədiyiniz pasiyentlərin şəkilləri, rentgenləri və CBCT-ləri istənilən kompüterdən və telefondan açılır. Bir dəfə <b>proqram</b> hesabınızla daxil olun.</p>
+            <form id="axForm" action="javascript:void(0)" novalidate style="max-width:420px">
+              <label class="f">Proqramdakı e-mail<input id="axEmail" type="email" autocomplete="username"></label>
+              <label class="f">Proqramdakı şifrə<input id="axPass" type="password" autocomplete="current-password"></label>
+              <label style="display:flex;gap:8px;align-items:center;font-size:13px;color:#3A4458;margin:4px 0 14px"><input id="axRemember" type="checkbox" checked style="width:16px;height:16px;accent-color:#1E7BFF">Bu kompüterdə yadda saxla</label>
+              <div class="msg" id="axMsg"></div>
+              <button class="btn primary" id="axGo" type="submit" style="width:100%">Qoş və arxivi aç</button>
+              <p style="text-align:center;margin:12px 0 0;font-size:13px"><a href="proqram-sifre.html">Proqram şifrəsini unutmusunuz?</a></p>
+            </form>
+          </div>
+          <div class="ax-info">
+            <div><b>🔒 Yalnız siz görürsünüz</b>Hər həkim yalnız öz pasiyentlərini görür. Şəkillər qapalı saxlanılır, linklər bir neçə dəqiqə keçərlidir.</div>
+            <div><b>💻 Kompüterə yüklənmir</b>Baxış brauzerdə olur. Lazım olan şəkli ⬇ Yüklə ilə saxlaya bilərsiniz.</div>
+            <div><b>☁ Yeniləmə proqramdan gəlir</b>Proqramda pasiyentə şəkil əlavə edib yedəklədikdən sonra burada da görünür. Saytdan dəyişiklik edilmir — yalnız baxış.</div>
+          </div>
+        </div>
+      </div>
+      <div id="axMain" class="hidden">
+        <div class="ax-wrap" id="axWrap">
+          <aside class="ax-side">
+            <input id="axQ" placeholder="Pasiyent adı, telefon…" aria-label="Pasiyent axtar">
+            <div class="ax-meta"><span id="axCount"></span><span id="axSync"></span></div>
+            <div class="ax-list" id="axList"></div>
+            <button class="btn sm" id="axLogout" type="button" style="margin-top:10px;width:100%;justify-content:center">Proqram hesabından çıx</button>
+          </aside>
+          <div class="ax-detail" id="axDetail"></div>
+        </div>
+      </div>
+    </section>
+
+    <section data-p="pasiyentler" class="hidden">
+      <div class="kpanel"><div class="kpanel-h"><h2>Pasiyentlər</h2></div>
+        <div class="search"><input id="pQ" placeholder="Pasiyent adı…"></div>
+        <div id="pList"></div></div>
+    </section>
+
+    <section data-p="merkezler" class="hidden">
+      <div class="kpanel"><div class="kpanel-h"><h2>Mərkəzlər</h2></div>
+        <p class="sub" style="margin:0 0 12px">Sizə görüntü göndərmiş rentgen mərkəzləri.</p>
+        <div class="results" id="cList" style="max-height:none"></div></div>
+    </section>
+
+    <section data-p="aletler" class="hidden">
+      <div class="cards">
+        <div class="pc blue"><div class="eb">CBCT VIEWER</div><h3>Öz faylınızı açın</h3><p>Kompüterinizdəki CBCT / DICOM faylını brauzerdə açın: MPR, panoram, implant planlaması, 2D rentgen simulyatoru.</p><a class="btn sm" href="cbct.html">Aç</a></div>
+        <div class="pc"><div class="eb">DIGIPEX PROQRAMI</div><h3>Müalicə planlaması</h3><p>Mərkəzdən CBCT gələndə proqram bildiriş göstərir və onu pasiyentin kartına link kimi əlavə edir.</p><a class="btn sm" href="./#xususiyyetler">Ətraflı</a></div>
+        <div class="pc"><div class="eb">TELEFONDA</div><h3>Tətbiq kimi</h3><p>CBCT baxışını telefonda açıb “Ana ekrana əlavə et” seçin — tətbiq kimi işləyəcək.</p><a class="btn sm" href="cbct.html">Telefon üçün</a></div>
+      </div>
+    </section>
+  </div>
+  <div class="shm hidden" id="shModal">
+    <div class="shbox" role="dialog" aria-modal="true" aria-labelledby="shT">
+      <div class="shhead"><div><div class="eb">HƏKİMƏ ÖTÜR</div><h2 id="shT">Kolleqanızla paylaşın</h2><div class="muted" id="shSub"></div></div>
+        <button type="button" class="shx" data-shclose aria-label="Bağla">×</button></div>
+      <div class="shbody">
+        <label class="f">Həkimi axtarın<input id="shQ" placeholder="Ad, klinika və ya şəhər…" autocomplete="off"></label>
+        <div class="shres" id="shRes"></div>
+        <label class="f">Qeyd <small>istəyə görə</small><textarea id="shNote" rows="2" maxlength="500" placeholder="məs. 36 nahiyəsində implant planı — fikrin nədir?"></textarea></label>
+        <label class="shok"><input type="checkbox" id="shOk"><span><b>Pasiyentin razılığı var.</b> Görüntünü yalnız müalicə məqsədi ilə paylaşıram.</span></label>
+        <div class="shinfo">Fayl kopyalanmır. Kolleqa da görüntüyə <b id="shLeft"></b> baxa bilər — sonra hər ikinizdən silinir.</div>
+        <div class="msg" id="shMsg"></div>
+      </div>
+      <div class="shfoot"><button type="button" class="btn" data-shclose>Ləğv et</button><button type="button" class="btn primary" id="shGo" disabled>↗ Göndər</button></div>
+    </div>
+  </div>
+  <div class="kfoot"><span>© 2026 Digipex · digipexdental.com</span><a href="gizlilik.html">Gizlilik siyasəti</a></div>
+</main>
+<aside class="kside">
+  <a class="brand" href="./"><img src="digipex-logo.jpg" alt="">Digipex</a>
+  <div class="krole">HƏKİM KABİNETİ</div>
+  <nav class="ktabs" aria-label="Kabinet bölmələri">
+    <button data-t="gelenler" class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l2-8h12l2 8v6H4zM4 13h5l1 2h4l1-2h5"/></svg>Gələnlər <span class="n" id="nNew">0</span></button>
+    <button data-t="arxiv"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7h6l2 2h10v10H3zM3 7V5h6l2 2"/></svg>Pasiyent arxivi</button>
+    <button data-t="pasiyentler"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8a4 4 0 1 0 8 0 4 4 0 0 0-8 0M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Pasiyentlər</button>
+    <button data-t="merkezler"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21V7l8-4 8 4v14M9 21v-5h6v5"/></svg>Mərkəzlər</button>
+    <button data-t="aletler"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Alətlər</button>
+  </nav>
+  <div class="ksep"></div>
+  <a class="klink" href="cbct.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg>CBCT Viewer</a>
+  <a class="klink" href="hesab.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 8a4 4 0 1 0 8 0 4 4 0 0 0-8 0M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>Profili redaktə et</a>
+  <a class="klink" href="./"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Ana səhifə</a>
+  <div class="kstat"><small>Saxlama qaydası</small><b>Görüntülər 3 gün qalır</b></div>
+</aside>
+</div>
+
+<script>
+let me = null, list = [], filter = 'all', shares = [], inc = new Map(), out = new Map();
+const isNew = s => s._share ? !s._share.viewed_at : s.status === 'sent';
+const MOD = m => (m || '').replace(' (OPG)', '');
+const key = s => (s.patient_name || '').trim().toLowerCase() + '|' + (s.patient_birth || '');
+function tab(t) {
+  if (!document.querySelector(`.ktabs [data-t="${t}"]`)) t = 'gelenler';
+  document.querySelectorAll('.ktabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('section[data-p]').forEach(s => s.classList.toggle('hidden', s.dataset.p !== t));
+  if (location.hash !== '#' + t) history.replaceState(null, '', '#' + t);
+  if (t === 'arxiv' && window.arxivOpen) window.arxivOpen();
+}
+document.querySelectorAll('.ktabs button').forEach(b => b.onclick = () => tab(b.dataset.t));
+document.querySelectorAll('.flt button').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('.flt button').forEach(x => x.classList.toggle('on', x === b)); renderInbox(); });
+const live = s => s.status === 'sent' || s.status === 'viewed';
+const openBtn = s => live(s) ? `<a class="btn sm primary" href="cbct.html?study=${s.id}">🩻 Aç</a><button class="btn sm" type="button" data-dl="${s.id}" title="Faylı kompüterinizə yükləyin — 3 gündən sonra da sizdə qalsın">⬇ Yüklə</button>` : '<span class="st expired">Silinib</span>';
+const shareBtn = s => live(s) ? `<button class="btn sm dark" type="button" data-share="${s.id}" title="Bu görüntünü kolleqanızla paylaşın">↗ Paylaş</button>` : '';
+const leftTxt = s => live(s) ? `<div class="left${new Date(s.expires_at) - Date.now() < 864e5 ? ' soon' : ''}">⏳ ${timeLeft(s.expires_at)}</div>` : '<div class="left">müddəti bitib</div>';
+function renderStats() {
+  const month = new Date(); month.setDate(1); month.setHours(0, 0, 0, 0);
+  const nNew = list.filter(s => live(s) && isNew(s)).length;  // 'expired' sayılmır
+  const pats = new Set(list.map(key)).size, ctrs = new Set(list.map(s => s.center_id)).size;
+  $('#stats').innerHTML = [[nNew, 'Yeni (baxılmamış)'], [list.filter(s => new Date(s.sent_at || s.created_at) >= month).length, 'Bu ay gələn'], [pats, 'Pasiyent'], [ctrs, 'Mərkəz']]
+    .map(([b, s]) => `<div class="stat"><b>${b}</b><span>${s}</span></div>`).join('');
+  $('#nNew').textContent = nNew;
+  document.title = (nNew ? `(${nNew}) ` : '') + 'Həkim kabineti — Digipex';
+}
+function renderInbox() {
+  const q = $('#q').value.trim().toLowerCase();
+  const l = list.filter(s => (filter === 'all' || (filter === 'new' ? live(s) && isNew(s) : !!s._share)) && (!q || (s.patient_name + ' ' + (s.center_label || '') + ' ' + ((s._share && s._share.from_label) || '')).toLowerCase().includes(q)));
+  $('#rows').innerHTML = l.length ? l.map(s => `<tr>
+    <td>${fmtD(s._share ? s._share.created_at : (s.sent_at || s.created_at))}${live(s) && isNew(s) ? ' <span class="st sent">Yeni</span>' : ''}</td>
+    <td><b>${esc(s.patient_name)}</b><div class="muted">${esc(s.patient_birth || '')}</div>${s._share ? `<span class="shb">↗ ${esc(s._share.from_label || 'Həkim')} paylaşdı</span>${s._share.note ? `<div class="shnote">“${esc(s._share.note)}”</div>` : ''}` : ''}</td>
+    <td>${esc(MOD(s.modality))}<div class="muted">${esc(s.region || '')}${s.study_date ? ' · ' + fmtD(s.study_date) : ''}</div></td>
+    <td>${esc(s.center_label || '')}</td>
+    <td class="muted" style="max-width:260px">${esc(s.note || '')}</td>
+    <td><div class="acts">${openBtn(s)}${shareBtn(s)}<span class="muted">${live(s) ? fmtSize(s.file_size) : ''}</span></div>${leftTxt(s)}${outChips(s)}</td>
+  </tr>`).join('') : `<tr><td colspan="6" class="empty">${list.length ? 'Uyğun nəticə yoxdur.' : 'Hələ sizə göndərilmiş görüntü yoxdur. Rentgen mərkəzi sizi adınız və ya e-mailinizlə tapıb göndərə bilər.'}</td></tr>`;
+}
+function renderPatients() {
+  const q = $('#pQ').value.trim().toLowerCase(), g = new Map();
+  list.forEach(s => { const k = key(s); if (!g.has(k)) g.set(k, []); g.get(k).push(s); });
+  const arr = [...g.values()].filter(a => !q || a[0].patient_name.toLowerCase().includes(q));
+  $('#pList').innerHTML = arr.length ? arr.map(a => `<details class="pt"><summary><div><b>${esc(a[0].patient_name)}</b> <span class="muted">${esc(a[0].patient_birth || '')}</span></div>
+      <span class="muted">${a.length} görüntü · son: ${fmtD(a[0].sent_at || a[0].created_at)}${a.some(s => s.status === 'sent') ? ' · <span class="st sent">Yeni</span>' : ''}</span></summary>
+      <div class="items">${a.map(s => `<div class="it"><div>${esc(MOD(s.modality))} <span class="muted">${esc(s.region || '')} · ${fmtD(s.sent_at || s.created_at)} · ${esc(s.center_label || '')}</span></div>${openBtn(s)}</div>`).join('')}</div></details>`).join('')
+    : `<div class="empty">${list.length ? 'Uyğun pasiyent yoxdur.' : 'Hələ pasiyent yoxdur.'}</div>`;
+}
+function renderCenters() {
+  const g = new Map();
+  list.forEach(s => { const k = s.center_id; if (!g.has(k)) g.set(k, { label: s.center_label, n: 0, last: s.sent_at || s.created_at }); g.get(k).n++; });
+  const arr = [...g.values()];
+  $('#cList').innerHTML = arr.length ? arr.map(c => `<div class="res"><div><b>${esc(c.label || 'Rentgen mərkəzi')}</b><div class="muted">son göndəriş: ${fmtD(c.last)}</div></div><span class="muted">${c.n} görüntü</span></div>`).join('')
+    : '<div class="empty">Hələ yoxdur.</div>';
+}
+function renderAll() { renderStats(); renderInbox(); renderPatients(); renderCenters(); }
+$('#q').oninput = renderInbox; $('#pQ').oninput = renderPatients;
+$('#logout').onclick = async () => { if (sb) await sb.auth.signOut(); location.href = './'; };
+// ---- Kompüterə yüklə: hissələri serverdən çəkib bir fayl kimi saxlayır
+const safeName = t => String(t || '').replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, '_').slice(0, 60);
+function dlName(s) {
+  const ext = ((s.file_name || '').match(/\.[A-Za-z0-9]{1,5}$/) || ['.zip'])[0];
+  const d = (s.study_date || s.sent_at || s.created_at || '').slice(0, 10);
+  return [safeName(s.patient_name), safeName(MOD(s.modality)), d].filter(Boolean).join('_') + ext;
+}
+async function getPart(c, path) {
+  // Signed URL + 4 MB range requests, each retried — large single downloads were being cut off mid-transfer.
+  const CH = 4 * 1024 * 1024;
+  let url = null;
+  let notFound = false;
+  try { const s = await c.storage.from('studies').createSignedUrl(path, 3600); url = s.data && s.data.signedUrl; notFound = !!(s.error && /not.?found/i.test(s.error.message || '')); } catch (e) { console.warn('sign', e); }
+  if (notFound) throw new Error('fayl serverdə tapılmadı — silinib və ya bu göndəriş sizə aid deyil');
+  if (url) {
+    const chunks = []; let off = 0;
+    for (;;) {
+      let buf = null, whole = false, lastErr = null;
+      for (let a = 0; a < 6 && !buf; a++) {
+        try {
+          const r = await fetch(url, { headers: { Range: `bytes=${off}-${off + CH - 1}` }, cache: 'no-store' });
+          if (r.status === 416) { buf = new ArrayBuffer(0); break; }
+          if (r.status !== 206 && r.status !== 200) throw new Error('HTTP ' + r.status);
+          whole = r.status === 200; buf = await r.arrayBuffer();
+        } catch (e) { lastErr = e; await new Promise(z => setTimeout(z, 600 * (a + 1))); }
+      }
+      if (!buf) { console.warn('range', lastErr); break; }
+      if (whole) return new Blob([buf]);
+      if (buf.byteLength) chunks.push(buf);
+      off += buf.byteLength;
+      if (buf.byteLength < CH) return new Blob(chunks);
+    }
+  }
+  try { const r = await c.storage.from('studies').download(path); if (r.data) return r.data; } catch (e) { console.warn('download', e); }
+  return null;
+}
+async function downloadStudy(s, btn) {
+  const n = Math.max(1, s.parts || 1), name = dlName(s), label = btn.textContent;
+  const prog = t => { btn.textContent = t; };
+  let sink = null, chunks = [];
+  // Chrome/Edge: birbaşa diskə yazır (böyük CBCT yaddaşı doldurmur)
+  if (window.showSaveFilePicker) {
+    try {
+      const h = await showSaveFilePicker({ suggestedName: name });
+      sink = await h.createWritable();
+    } catch (e) { if (e && e.name === 'AbortError') return; sink = null; }
+  }
+  btn.disabled = true;
+  try {
+    for (let i = 0; i < n; i++) {
+      let blob = null, err = null;
+      for (let a = 0; a < 3 && !blob; a++) {
+        blob = await getPart(sb, `${s.id}/part-${String(i).padStart(3, '0')}`);
+        if (!blob) err = new Error('hissə yüklənmədi (şəbəkə)');
+        if (!blob) await new Promise(res => setTimeout(res, 1200 * (a + 1)));
+      }
+      if (!blob) throw err || new Error('hissə yüklənmədi');
+      if (sink) await sink.write(blob); else chunks.push(blob);
+      prog(`⬇ ${Math.round((i + 1) / n * 100)}%`);
+    }
+    if (sink) await sink.close();
+    else {
+      const url = URL.createObjectURL(new Blob(chunks, { type: 'application/octet-stream' }));
+      const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60000);
+    }
+    if (s.status === 'sent') { try { await sb.rpc('mark_viewed', { sid: s.id }); } catch (e) { } }
+    toast(`<b>Yükləndi:</b> ${esc(name)}<br><span style="color:#93A1B8">Faylı Digipex proqramında və ya CBCT Baxış-da “Fayl / ZIP” ilə aça bilərsiniz.</span>`);
+    btn.textContent = '✓ Yükləndi';
+    setTimeout(() => { btn.textContent = label; btn.disabled = false; }, 4000);
+    load();
+  } catch (e) {
+    try { if (sink) await sink.abort(); } catch (x) { }
+    btn.textContent = label; btn.disabled = false;
+    toast('<b>Yükləmə alınmadı.</b> ' + esc(azError(e)));
+  }
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-dl]'); if (!b || b.disabled) return;
+  const s = list.find(x => x.id === b.dataset.dl); if (s) downloadStudy(s, b);
+});
+
+
+// ---- maskot bildirişi
+function peekFor(fresh) {
+  if (!window.digiPeek) return;
+  const one = fresh.length === 1 ? fresh[0] : null;
+  digiPeek(one ? {
+    tag: 'YENİ ' + (MOD(one.modality) || 'GÖRÜNTÜ').toUpperCase(), title: `Salam! Sizə yeni ${MOD(one.modality) || 'görüntü'} gəldi.`,
+    text: `${one.center_label || 'Rentgen mərkəzi'} · Pasiyent: ${one.patient_name}`, href: 'cbct.html?study=' + one.id, linkText: 'İndi aç'
+  } : {
+    tag: 'YENİ GÖRÜNTÜLƏR', title: `Salam! Sizə ${fresh.length} yeni görüntü gəldi.`,
+    text: fresh.slice(0, 3).map(s => s.patient_name).join(', ') + (fresh.length > 3 ? '…' : ''), href: 'hekim.html#gelenler', linkText: 'Gələnlərə bax'
+  });
+  try {
+    const done = JSON.parse(localStorage.getItem('dpx_peeked') || '[]');
+    localStorage.setItem('dpx_peeked', JSON.stringify(done.concat(fresh.map(s => s.id)).slice(-300)));
+  } catch (e) { }
+}
+// ---- profil kartı
+async function fillProfile(r) {
+  const p = r.profile || {}, nm = p.full_name || r.user.email;
+  const ini = (nm || '?').replace(/^dr\.?\s*/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const pill = p.status === 'approved' ? '<span class="pill ok">Diplom təsdiqlənib ✓</span>' : p.status === 'rejected' ? '<span class="pill no">Təsdiqlənmədi</span>' : '<span class="pill wait">Yoxlanılır</span>';
+  const f = (k, v) => `<div><small>${k}</small>${v ? esc(v) : '<span class="muted">—</span>'}</div>`;
+  $('#prof').innerHTML = `<div class="kprof">
+    <div class="who"><div class="av">${esc(ini)}</div><div style="min-width:0"><div class="eb">HƏKİM PROFİLİ</div><div class="nm">${esc(nm)}</div><div class="rl">${esc(p.specialty || 'Stomatoloq')}</div>${pill}</div></div>
+    <div class="grid">${f('Klinika', p.org_name)}${f('Şəhər', p.city)}${f('Telefon', p.phone)}${f('E-poçt', r.user.email)}${f('Ünvan', p.address)}${f('Qeydiyyat', p.created_at ? fmtD(p.created_at) : '')}</div>
+    <div class="pacts"><a class="btn sm dark" href="hesab.html">Redaktə et</a><button class="btn sm hidden" type="button" id="docView">Diploma bax</button></div></div>`;
+  try {
+    const doc = await latestDoc(r.user.id);
+    if (doc) { $('#docView').classList.remove('hidden'); $('#docView').onclick = () => openDoc(doc.path); }
+  } catch (e) { }
+}
+
+// ---- həkimlər arası paylaşım
+const outChips = s => {
+  const a = out.get(s.id); if (!a || !a.length) return '';
+  return `<div class="shout">${a.map(x => `<span class="shchip${x.viewed_at ? ' ok' : ''}">↗ ${esc((x.to_label || 'Həkim').split(' · ')[0])} · ${x.viewed_at ? 'baxdı ✓' : 'hələ baxmayıb'}<button type="button" data-unshare="${x.id}" title="Paylaşımı ləğv et" aria-label="Paylaşımı ləğv et">×</button></span>`).join('')}</div>`;
+};
+let shTarget = null, shStudy = null, shTimer = 0;
+function openShare(s) {
+  shStudy = s; shTarget = null;
+  $('#shSub').textContent = [MOD(s.modality), s.patient_name, s.center_label].filter(Boolean).join(' · ');
+  $('#shQ').value = ''; $('#shNote').value = ''; $('#shOk').checked = false; $('#shRes').innerHTML = '<div class="muted" style="padding:6px 2px">Həkimin adını, klinikasını və ya şəhərini yazın.</div>';
+  $('#shLeft').textContent = timeLeft(s.expires_at);
+  $('#shMsg').className = 'msg'; $('#shMsg').innerHTML = '';
+  updShareBtn();
+  $('#shModal').classList.remove('hidden'); document.body.style.overflow = 'hidden';
+  setTimeout(() => $('#shQ').focus(), 50);
+}
+function closeShare() { $('#shModal').classList.add('hidden'); document.body.style.overflow = ''; }
+function updShareBtn() {
+  const b = $('#shGo');
+  b.disabled = !(shTarget && $('#shOk').checked);
+  b.textContent = shTarget ? `↗ Göndər: ${shTarget.full_name}` : '↗ Göndər';
+}
+async function searchColleagues() {
+  const q = $('#shQ').value.trim();
+  if (q.length < 2) { $('#shRes').innerHTML = '<div class="muted" style="padding:6px 2px">Ən azı 2 hərf yazın.</div>'; return; }
+  const { data, error } = await sb.rpc('search_colleagues', { q });
+  if (error) { $('#shRes').innerHTML = `<div class="msg err" style="display:block">${esc(azError(error))}</div>`; return; }
+  const ini = n => (n || '?').replace(/^dr\.?\s*/i, '').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  $('#shRes').innerHTML = data.length ? data.map(d => `<button type="button" class="shdoc${shTarget && shTarget.id === d.id ? ' on' : ''}" data-doc="${d.id}">
+      <span class="ax-av">${esc(ini(d.full_name))}</span><span class="t"><b>${esc(d.full_name || '')}</b><small>${esc([d.specialty, d.org_name, d.city].filter(Boolean).join(' · '))}</small></span><span class="pk">${shTarget && shTarget.id === d.id ? 'Seçildi ✓' : 'Seç'}</span></button>`).join('')
+    : '<div class="muted" style="padding:6px 2px">Uyğun həkim tapılmadı. Həkim platformada qeydiyyatdan keçməli və təsdiqlənməlidir.</div>';
+  $('#shRes').querySelectorAll('[data-doc]').forEach(b => b.onclick = () => { shTarget = data.find(d => d.id === b.dataset.doc); searchColleaguesRender(data); updShareBtn(); });
+  function searchColleaguesRender(arr) {
+    $('#shRes').querySelectorAll('[data-doc]').forEach(b => { const on = shTarget && b.dataset.doc === shTarget.id; b.classList.toggle('on', on); b.querySelector('.pk').textContent = on ? 'Seçildi ✓' : 'Seç'; });
+  }
+}
+async function doShare() {
+  if (!shTarget || !$('#shOk').checked || !shStudy) return;
+  const b = $('#shGo'); b.disabled = true; b.textContent = 'Göndərilir…';
+  const { error } = await sb.rpc('share_study', { sid: shStudy.id, target: shTarget.id, note: $('#shNote').value, consent: true });
+  if (error) { showMsg($('#shMsg'), 'err', azError(error)); updShareBtn(); return; }
+  closeShare();
+  toast(`<b>Paylaşıldı:</b> ${esc(shTarget.full_name)} indi bu görüntüyə baxa bilər.`);
+  load();
+}
+async function unshare(id) {
+  if (!confirm('Bu paylaşımı ləğv edək? Kolleqa görüntünü artıq görməyəcək.')) return;
+  const { error } = await sb.from('study_shares').delete().eq('id', id);
+  if (error) return toast('<b>Alınmadı.</b> ' + esc(azError(error)));
+  toast('Paylaşım ləğv edildi.'); load();
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('button[data-share]'); if (b) { const s = list.find(x => x.id === b.dataset.share); if (s) openShare(s); return; }
+  const u = e.target.closest('button[data-unshare]'); if (u) unshare(u.dataset.unshare);
+});
+$('#shQ').oninput = () => { clearTimeout(shTimer); shTimer = setTimeout(searchColleagues, 300); };
+$('#shOk').onchange = updShareBtn;
+$('#shGo').onclick = doShare;
+document.querySelectorAll('[data-shclose]').forEach(b => b.onclick = closeShare);
+$('#shModal').addEventListener('click', e => { if (e.target.id === 'shModal') closeShare(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#shModal').classList.contains('hidden')) closeShare(); });
+function peekShares(fresh) {
+  if (!window.digiPeek || !fresh.length) return;
+  const sh = fresh[0], st = list.find(x => x.id === sh.study_id);
+  digiPeek(fresh.length === 1 ? {
+    tag: 'PAYLAŞILDI', title: `${(sh.from_label || 'Kolleqanız').split(' · ')[0]} sizinlə ${st ? MOD(st.modality) : 'görüntü'} paylaşdı.`,
+    text: (st ? 'Pasiyent: ' + st.patient_name : '') + (sh.note ? ` · “${sh.note}”` : ''), href: 'cbct.html?study=' + sh.study_id, linkText: 'İndi aç'
+  } : { tag: 'PAYLAŞILDI', title: `Kolleqalarınız sizinlə ${fresh.length} görüntü paylaşdı.`, text: '', href: 'hekim.html#gelenler', linkText: 'Gələnlərə bax' });
+  try {
+    const done = JSON.parse(localStorage.getItem('dpx_peeked') || '[]');
+    localStorage.setItem('dpx_peeked', JSON.stringify(done.concat(fresh.map(x => 'sh:' + x.id)).slice(-300)));
+  } catch (e) { }
+}
+let seen = null, seenSh = null;   // artıq gördüyümüz göndərişlər (yenilərini bildirmək üçün)
+async function load() {
+  const { data, error } = await sb.from('studies').select('*').order('created_at', { ascending: false }).limit(1000);
+  if (error) return showMsg($('#lMsg'), 'err', azError(error));
+  const shr = await sb.from('study_shares').select('*').order('created_at', { ascending: false });
+  shares = shr.error ? [] : shr.data; inc = new Map(); out = new Map();
+  shares.forEach(x => {
+    if (x.to_doctor === me.id) inc.set(x.study_id, x);
+    if (x.from_doctor === me.id) { if (!out.has(x.study_id)) out.set(x.study_id, []); out.get(x.study_id).push(x); }
+  });
+  // yalnız mənə göndərilənlər və mənimlə paylaşılanlar (admin olsa belə başqa həkimlərin görüntüləri qarışmasın)
+  list = data.filter(s => s.status !== 'uploading' && (s.doctor_id === me.id || inc.has(s.id)));
+  list.forEach(s => { s._share = (s.doctor_id !== me.id && inc.get(s.id)) || null; });
+  list.sort((a, b) => new Date(b._share ? b._share.created_at : b.created_at) - new Date(a._share ? a._share.created_at : a.created_at));
+  const incLive = shares.filter(x => x.to_doctor === me.id && !x.viewed_at && list.some(s => s.id === x.study_id && live(s)));
+  if (seenSh) {
+    const f = incLive.filter(x => !seenSh.has(x.id));
+    if (f.length) { notifyUser('Kolleqanız görüntü paylaşdı', `${(f[0].from_label || 'Həkim').split(' · ')[0]}`, 'hekim.html#gelenler'); setTimeout(() => peekShares(f), 400); }
+  } else {
+    let done = []; try { done = JSON.parse(localStorage.getItem('dpx_peeked') || '[]'); } catch (e) { }
+    const f = incLive.filter(x => !done.includes('sh:' + x.id));
+    if (f.length) setTimeout(() => peekShares(f), 2600);
+  }
+  seenSh = new Set(incLive.map(x => x.id));
+  if (seen) {
+    const fresh = list.filter(s => s.status === 'sent' && !s._share && !seen.has(s.id));
+    if (fresh.length === 1) notifyUser('Yeni görüntü gəldi', `${fresh[0].center_label || 'Rentgen mərkəzi'}: ${fresh[0].patient_name} — ${MOD(fresh[0].modality)}`, 'cbct.html?study=' + fresh[0].id);
+    else if (fresh.length > 1) notifyUser(`${fresh.length} yeni görüntü gəldi`, fresh.map(s => s.patient_name).join(', '), 'hekim.html#gelenler');
+    if (fresh.length) peekFor(fresh);
+  } else {
+    // səhifə açılanda: hələ salamlaşmadığımız yeni görüntülər varsa maskot xəbər versin
+    let done = []; try { done = JSON.parse(localStorage.getItem('dpx_peeked') || '[]'); } catch (e) { }
+    const fresh = list.filter(s => s.status === 'sent' && !s._share && !done.includes(s.id));
+    if (fresh.length) setTimeout(() => peekFor(fresh), 900);
+  }
+  seen = new Set(list.map(s => s.id));
+  renderAll();
+}
+(async () => {
+  if (setupWarning()) return;
+  const r = await currentProfile();
+  if (!r) { location.href = 'giris.html?next=hekim.html'; return; }
+  me = r.profile;
+  if (!me) { showMsg($('#gate'), 'err', 'Profil oxunmadı: ' + esc((r.error && r.error.message) || '')); return; }
+  if (me.role !== 'doctor') { location.href = 'merkez.html'; return; }
+  $('#dName').textContent = me.full_name || 'Həkim kabineti';
+  fillProfile(r);
+  $('#dSub').textContent = [me.specialty, me.org_name, me.city].filter(Boolean).join(' · ') || r.user.email;
+  if (me.is_admin) $('#adminLink').classList.remove('hidden');
+  if (me.status !== 'approved') {
+    showMsg($('#gate'), me.status === 'rejected' ? 'err' : 'info', me.status === 'rejected'
+      ? 'Hesabınız təsdiqlənmədi.' + (me.admin_note ? ' Səbəb: ' + esc(me.admin_note) : '')
+      : 'Hesabınız yoxlanılır (adətən 1 iş günü). Bu vaxt <a href="cbct.html">CBCT Baxış</a> alətindən istifadə edə bilərsiniz.');
+    return;
+  }
+  $('#app').classList.remove('hidden');
+  tab(location.hash.slice(1) || 'gelenler');
+  await load();
+  setupNotifyButton($('#notifBtn'));
+  setInterval(load, 30000);   // yeni gələnlər üçün hər 30 saniyədən bir yoxla (arxa tabda da)
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+})();
+</script>
+
+<div class="axv hidden" id="axView" role="dialog" aria-modal="true" aria-label="Şəkil baxışı">
+  <div class="axv-top">
+    <div style="display:flex;gap:12px;align-items:center;min-width:0"><button class="btn sm" id="axvClose" type="button" aria-label="Bağla">←</button><div class="t" style="min-width:0"><b id="axvTitle"></b><span id="axvSub"></span></div></div>
+    <div class="axv-tools">
+      <button id="axvOut" type="button" aria-label="Kiçilt">−</button><span class="axv-zoom" id="axvZoom">100%</span><button id="axvIn" type="button" aria-label="Böyüt">+</button>
+      <button id="axvInv" type="button">🌓 Tərs</button><button id="axvRot" type="button">⟳ 90°</button><button id="axvDl" type="button">⬇ Yüklə</button>
+    </div>
+  </div>
+  <div class="axv-body">
+    <div class="axv-stage" id="axvStage">
+      <img id="axvImg" alt="">
+      <button class="axv-nav l" id="axvPrev" type="button" aria-label="Əvvəlki">‹</button>
+      <button class="axv-nav r" id="axvNext" type="button" aria-label="Növbəti">›</button>
+      <div class="axv-note" id="axvNote"></div>
+    </div>
+    <aside class="axv-side">
+      <h4>GÖRÜNTÜ</h4>
+      <label>Parlaqlıq<input id="axvB" type="range" min="-80" max="80" value="0"></label>
+      <label>Kontrast<input id="axvC" type="range" min="-80" max="150" value="0"></label>
+      <h4 style="margin-top:18px">BU PASİYENTİN DİGƏRLƏRİ</h4>
+      <div class="axv-thumbs" id="axvThumbs"></div>
+    </aside>
+  </div>
+</div>
+<script src="arxiv.js"></script>
+</body>
+</html>
